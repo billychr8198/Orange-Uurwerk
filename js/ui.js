@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const U = window.__UU;
-  const { $, $$, clamp, esc, fmtClock, fmtDur, HOUR, MIN, GOAL_H, LEVELS, STATS, GIFTS, MODE_TEXT, MODE_NAME, LIMITS, DEFAULTS } = U;
+  const { $, $$, clamp, esc, fmtClock, fmtDur, HOUR, MIN, S1_H, GOAL_H, LEVELS, STATS, LEGACY, GIFTS, MODE_TEXT, MODE_NAME, LIMITS, DEFAULTS } = U;
 
   /* ---------------------------------------------------------------- toasts */
   function toast(emo, msg, action = null, ttl = 5000) {
@@ -69,7 +69,7 @@
     if (U.reduceMotion() || document.hidden) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr;
-    const cols = ['#E0662A', '#FF8C42', '#AE1C28', '#FFFFFF', '#21468B', '#F2C14E'];
+    const cols = ['#F26A1B', '#FFB450', '#AE1C28', '#FFFFFF', '#2A55C0', '#D6336C'];
     for (let i = 0; i < amount; i++) {
       confettiParts.push({
         x: innerWidth / 2 + (Math.random() - .5) * innerWidth * .5, y: innerHeight * .32,
@@ -101,66 +101,78 @@
   }
   U.confetti = confetti;
 
+  /* ---------------------------------------------------------------- shared card parts */
+  const orn = ['tl', 'tr', 'bl', 'br'].map((c) => `<svg class="orn ${c}" viewBox="0 0 60 60"><use href="#orn"/></svg>`).join('');
+  const ornTurn = orn.replace('orn tr"', 'orn tr" style="transform:rotate(90deg)"').replace('orn br"', 'orn br" style="transform:rotate(180deg)"').replace('orn bl"', 'orn bl"  style="transform:rotate(270deg)"');
+  U.orn = ornTurn;
+  U.cardBack = (label = '') => `<span class="back">${ornTurn}<span class="mid"><img src="assets/logo/oranje-uurwerk-mark.svg" alt="">${label ? `<span>${esc(label)}</span>` : ''}</span></span>`;
+  U.pic = (it) => (it.photos ? { src: it.photos[0].src, thumb: it.photos[0].thumb, w: it.photos[0].w, h: it.photos[0].h, alt: it.photos[0].caption } : { src: it.img, thumb: it.thumb, w: it.w, h: it.h, alt: it.name });
+  U.arVars = (p) => `--ar:${p.w} / ${p.h};--arn:${(p.w / p.h).toFixed(4)}`;
+
   /* ---------------------------------------------------------------- canal houses */
   const GABLES = [
-    'M4 66V26h4v-6h4v-6h4V8h8v6h4v6h4v6h4v40Z',                                   // step gable
-    'M6 66V31c0-4 4-4 6-6V11q8-7 16 0v14c2 2 6 2 6 6v35Z',                         // neck gable
-    'M4 66V31q0-8 6-10 4-2 4-8 6-9 12 0 0 6 4 8 6 2 6 10v35Z',                     // bell gable
-    'M4 66V27L20 7l16 20v39Z',                                                     // spout gable
+    ['M5 130V48h7v-9h7v-9h7V21h8v9h7v9h7v9h7v82z', 44],
+    ['M5 130V54c0-7 5-6 9-10 3-3 3-7 3-12V23q13-13 26 0v9c0 5 0 9 3 12 4 4 9 3 9 10v76z', 40],
+    ['M5 130V50c0-10 9-10 13-20 2-14 22-14 24 0 4 10 13 10 13 20v80z', 40],
+    ['M5 130V47L25 21v-6h10v6l20 26v83z', 40],
+    ['M5 130V32H2v-7h56v7h-3v98z', 42],
   ];
+  const DROP = [3, 12, 0, 8, 16, 5, 10, 1, 14, 6, 0, 9];
+  const PAINT = ['#A63A22', '#2A55C0', '#D9822B', '#7A2A17', '#2E7D4F', '#C92A63', '#8C3A1E', '#17348C', '#C4551C', '#5B2A6B', '#A63A22', '#1F6E78'];
   let housesLevel = -1;
-  function currentLevel() { return Math.min(3, Math.floor(U.S.progress.celebrated / 12) + 1); }
+  const currentLevel = () => Math.min(LEVELS.length, Math.floor(U.S.progress.celebrated / 12) + 1);
+  U.currentLevel = currentLevel;
   function buildHouses() {
     const lv = currentLevel();
     if (lv === housesLevel) return;
     housesLevel = lv;
     const L = LEVELS[lv - 1];
-    const wrap = $('#houses');
-    wrap.innerHTML = L.items.map((it, i) => {
-      const g = GABLES[(i * 3 + lv) % 4];
-      const col = L.n === 1 ? it.color : ['#B8521E', '#2F5E8C', '#2D6A4F', '#AE1C28'][i % 4];
-      return `<button class="house" type="button" data-i="${i}" style="--c:${col}" aria-label="${esc(it.name)}">
-        <svg viewBox="0 0 40 66" aria-hidden="true"><defs><clipPath id="hc${i}"><path d="${g}"/></clipPath></defs>
-          <path class="h-body" d="${g}"/>
-          <rect class="h-fill" clip-path="url(#hc${i})" x="0" y="66" width="40" height="66"/>
-          <circle class="h-win" cx="20" cy="${g === GABLES[3] ? 24 : 21}" r="2.6"/>
-          <rect class="h-win" x="10" y="33" width="7.5" height="8" rx="1"/><rect class="h-win" x="22.5" y="33" width="7.5" height="8" rx="1"/>
-          <rect class="h-win" x="10" y="45" width="7.5" height="8" rx="1"/><rect class="h-win" x="22.5" y="45" width="7.5" height="8" rx="1"/>
-          <rect class="h-door" x="16" y="56" width="8" height="10" rx="3"/>
-        </svg><title>${esc(it.name)}</title></button>`;
+    $('#houses').innerHTML = L.items.map((it, i) => {
+      const [g, attic] = GABLES[(i * 3 + lv) % 5];
+      const win = [56, 73].map((y) => [11.5, 25.5, 39.5].map((x) => `<rect x="${x}" y="${y}" width="9" height="11"/>`).join('')).join('');
+      const base = '<rect x="26" y="91" width="22" height="9"/>';
+      const door = (i % 2) ? 'M11 124V95a5.5 5.5 0 0 1 11 0v29z' : 'M11 124V90h11v34z';
+      return `<button class="house" type="button" data-i="${i}" style="--c:${it.color || PAINT[i]}">
+        <svg viewBox="0 0 60 112" aria-hidden="true"><defs><clipPath id="hc${i}"><rect class="clip" x="0" y="112" width="60" height="112"/></clipPath></defs>
+          <g transform="translate(0 ${DROP[i]})"><path class="sil" d="${g}"/><g class="sil-w"><circle cx="30" cy="${attic}" r="3.6"/>${win}</g></g>
+          <g clip-path="url(#hc${i})"><g transform="translate(0 ${DROP[i]})"><path class="wall" d="${g}"/><path class="trim" d="${g}"/><g class="pane"><circle cx="30" cy="${attic}" r="3.6"/>${win}${DROP[i] < 12 ? base : ''}</g><path class="door" d="${door}"/></g></g>
+        </svg></button>`;
     }).join('');
-    $('#levelLabel').textContent = `Level ${lv} of 3`;
+    $('#levelLabel').textContent = `Level ${lv} of ${LEVELS.length}`;
     $('#levelName').textContent = L.name;
   }
   function paintHouses() {
     buildHouses();
-    const c = U.S.progress.celebrated;
-    const base = (housesLevel - 1) * 12;
+    const c = U.S.progress.celebrated, base = (housesLevel - 1) * 12;
     $$('.house').forEach((b, i) => {
-      const hourN = base + i + 1;
-      const done = c >= hourN, cur = !done && c === hourN - 1;
+      const n = base + i + 1, done = c >= n, cur = !done && c === n - 1;
       b.classList.toggle('done', done); b.classList.toggle('current', cur); b.classList.toggle('locked', !done && !cur);
       const it = LEVELS[housesLevel - 1].items[i];
-      b.setAttribute('aria-label', done ? `${it.name}, unlocked. Open.` : cur ? `${it.name}, unlocking now` : `Locked, hour ${hourN}`);
-      b.title = done ? it.name : cur ? `${it.name}: unlocking now` : `Hour ${hourN}`;
-      if (!cur) b.querySelector('.h-fill').setAttribute('y', done ? 0 : 66);
+      b.setAttribute('aria-label', done ? `${it.name}. Open this card.` : cur ? `Hour ${n}, in progress` : `Hour ${n}, not started`);
+      b.title = done ? it.name : `Hour ${n}`;
+      if (!cur) b.querySelector('.clip').setAttribute('y', done ? 0 : 130);
     });
   }
+  const goTo = (L, i) => { if (L.n === 1) location.hash = `#map/${L.items[i].id}`; else { location.hash = `#${L.view}`; setTimeout(() => U.openItem(L.key, i), 60); } };
   $('#houses').addEventListener('click', (e) => {
-    const b = e.target.closest('.house.done'); if (!b) return;
-    const i = +b.dataset.i;
-    const L = LEVELS[housesLevel - 1];
-    if (L.n === 1) location.hash = `#map/${L.items[i].id}`;
-    else U.openItem(L.key, i);
+    const b = e.target.closest('.house.done'); if (b) goTo(LEVELS[housesLevel - 1], +b.dataset.i);
   });
+  $('#nextCard').addEventListener('click', () => { location.hash = `#${LEVELS[currentLevel() - 1].view}`; });
+  $('#route').innerHTML = LEVELS.map((L) => `<i style="--c:${L.color};--p:0"></i>`).join('');
 
   /* ---------------------------------------------------------------- mini stats */
-  $('#miniStats').innerHTML = STATS.map((s) => `<div class="mini-stat" data-s="${s.id}" title="${esc(s.name)}"><div class="ms-name">${s.ico} ${esc(s.mini)}</div><div class="ms-val">–</div><div class="ms-bar"><div></div></div></div>`).join('');
-  const miniEls = STATS.map((s) => { const el = $(`.mini-stat[data-s="${s.id}"]`); return { s, val: $('.ms-val', el), bar: $('.ms-bar > div', el) }; });
+  let miniSet = null, miniEls = [];
+  function buildMini(set) {
+    if (miniSet === set) return;
+    miniSet = set;
+    $('#miniStats').innerHTML = set.map((s) => `<div class="mini-stat" title="${esc(s.name)}"><div class="ms-bar"><div></div></div><span class="ms-name">${esc(s.mini)}</span><span class="ms-val"></span></div>`).join('');
+    miniEls = $$('#miniStats .mini-stat').map((el, i) => ({ s: set[i], val: $('.ms-val', el), bar: $('.ms-bar > div', el) }));
+    $('#nlLiveTitle').textContent = set === LEGACY ? 'Golden Age 2.0, live' : 'Your Netherlands, live';
+  }
 
   /* ---------------------------------------------------------------- render + live paint */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  const MODE_COLOR = { focus: '#B8521E', short: '#2F5E8C', long: '#2D6A4F' };
+  const MODE_COLOR = { focus: '#FB8423', short: '#A9D8F6', long: '#14235F' };
 
   function render() {
     const S = U.S, t = S.timer;
@@ -189,37 +201,45 @@
   }
   U.render = render;
 
+  let clockTxt = '';
+  function setClock(txt) {
+    if (txt === clockTxt) return;
+    const el = $('#clock');
+    if (txt.length !== clockTxt.length) { el.innerHTML = [...txt].map((c) => `<span${c === ':' ? ' class="colon"' : ''}>${c}</span>`).join(''); el.classList.toggle('long', txt.length > 5); }
+    else [...txt].forEach((c, i) => { if (c !== clockTxt[i]) el.children[i].textContent = c; });
+    clockTxt = txt;
+  }
   function paintLive(now = Date.now()) {
     const S = U.S, t = S.timer;
     const rem = U.remaining(now);
     const txt = fmtClock(rem);
-    const clock = $('#clock');
-    if (clock.textContent !== txt) clock.textContent = txt;
+    setClock(txt);
     const title = `${txt} - ${S.timer.mode === 'focus' ? 'Time to focus!' : 'Time for a break!'}`;
     if (document.title !== title) document.title = title;
-    $('#sessionBar').style.width = `${(U.elapsed(t, now) / t.durationMs) * 100}%`;
+    $('#boat').style.setProperty('--p', (U.elapsed(t, now) / t.durationMs).toFixed(5));
     $('#miniTime').textContent = txt;
 
     const live = U.liveFocusMs(now);
     const h = live / HOUR;
     $('#journeyTotal').textContent = `${fmtDur(live)} of ${GOAL_H}h`;
-    $('#journeyBar').style.width = `${Math.min(100, (h / GOAL_H) * 100)}%`;
+    $$('#route i').forEach((el, i) => el.style.setProperty('--p', clamp(h / 12 - i, 0, 1).toFixed(4)));
     const c = S.progress.celebrated;
     if (c >= GOAL_H) {
-      $('#journeyNext').innerHTML = 'Journey complete! The Netherlands is the <b>best country to live in</b>. Keep going for fun.';
+      $('#journeyNext').innerHTML = 'You have all <b>84 cards</b>. The new Golden Age is here, and it is yours.';
+      $('#nextFill').style.setProperty('--p', 1);
     } else {
-      const nextN = c + 1;
-      const info = U.hourInfo(nextN);
-      const toNext = nextN * HOUR - live;
-      $('#journeyNext').innerHTML = `Next up: <b>${esc(info.item.name)}</b> in ${esc(fmtDur(Math.max(MIN, toNext), true))} of focus`;
-      const cur = $('.house.current .h-fill');
-      if (cur) cur.setAttribute('y', (66 - 66 * clamp(h - c, 0, 1)).toFixed(2));
+      const part = clamp(h - c, 0, 1);
+      $('#journeyNext').innerHTML = `Card ${c + 1} turns over in <b>${esc(fmtDur(Math.max(MIN, (c + 1) * HOUR - live), true))}</b> of focus.`;
+      $('#nextFill').style.setProperty('--p', part.toFixed(4));
+      const cur = $('.house.current .clip');
+      if (cur) cur.setAttribute('y', (112 - 104 * part).toFixed(2));
     }
+    const s2 = c >= S1_H;
+    buildMini(s2 ? LEGACY : STATS);
     for (const m of miniEls) {
-      const v = U.statAt(m.s, h);
-      const tv = m.s.fmtMini(v);
+      const tv = m.s.fmtMini(s2 ? U.legacyAt(m.s, m.s.id === 'art' ? c : h) : U.statAt(m.s, h));
       if (m.val.textContent !== tv) m.val.textContent = tv;
-      m.bar.style.width = `${U.curve(h) * 100}%`;
+      m.bar.style.width = `${(s2 ? U.legacyCurve(h) : U.curve(h)) * 100}%`;
     }
     $('#liveRank').textContent = `#${U.rankAt(h)}`;
     U.paintNederland && U.paintNederland(now);
@@ -455,6 +475,7 @@
     $('#setVolume').value = st.volume; $('#volOut').textContent = `${st.volume}%`;
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';
     $('#setNotify').checked = st.notify && perm === 'granted';
+    $('#setPreview').checked = U.preview;
     $('#storageNote').textContent = U.Store.kind === 'cloud' ? 'Your progress is saved with this artifact’s storage (and a copy in this browser).'
       : U.Store.kind === 'local' ? 'Your progress is saved in this browser on this device (localStorage).'
         : 'This browser is blocking storage, so progress lasts only until you close the tab. Use “Save backup” to keep it.';
@@ -464,6 +485,8 @@
   }
   U.openSettings = openSettings;
   $('#openSettings').addEventListener('click', () => openSettings());
+
+  $('#setPreview').addEventListener('change', (e) => { U.preview = e.target.checked; U.afterPreview && U.afterPreview(); toast('🃏', U.preview ? 'All cards are visible. Open Collection to look around.' : 'Cards you have not earned are face down again.'); });
 
   // data
   $('#exportBtn').addEventListener('click', async () => {
@@ -520,10 +543,12 @@
     } else {
       for (let n = from; n <= h; n++) {
         queue.push({ t: 'unlock', n });
-        if (n === 12 || n === 24) queue.push({ t: 'level', lv: n / 12 + 1 });
+        if (n === S1_H && !P.finaleShown) { queue.push({ t: 'finale', s: 1 }); P.finaleShown = true; }
+        if (n % 12 === 0 && n < GOAL_H) queue.push({ t: 'level', lv: n / 12 + 1 });
       }
     }
-    if (h >= GOAL_H && !P.finaleShown) { queue.push({ t: 'finale' }); P.finaleShown = true; }
+    if (h >= S1_H && !P.finaleShown) { queue.push({ t: 'finale', s: 1 }); P.finaleShown = true; }
+    if (h >= GOAL_H && !P.finale2Shown) { queue.push({ t: 'finale', s: 2 }); P.finale2Shown = true; }
     P.celebrated = h;
     U.save(true);
     U.chime();
@@ -539,7 +564,7 @@
     if (it.t === 'unlock') showUnlock(it.n);
     else if (it.t === 'level') showLevel(it.lv);
     else if (it.t === 'bulk') showBulk(it.from, it.to);
-    else if (it.t === 'finale') showFinale();
+    else if (it.t === 'finale') showFinale(it.s);
   }
   U.pump = pump;
 
@@ -547,73 +572,77 @@
     hdi: (d) => `+${d.toFixed(3)}`, qol: (d) => `+${d.toFixed(1)}`, health: (d) => `+${d.toFixed(1)}`, safety: (d) => `+${d.toFixed(1)}`,
     edu: (d) => `+${d.toFixed(1)}`, tourism: (d) => `+${d.toFixed(2)}M`, pop: (d) => `+${d.toFixed(2)}M`, gdp: (d) => `+€${d.toFixed(1)}B`,
   };
-  function imgFor(L, item) {
-    if (L.n === 1) return { src: item.photos[0].src, alt: item.photos[0].caption, fit: 'cover' };
-    return { src: item.img, alt: item.name, fit: item.fit || 'cover' };
-  }
-  function unlockShell({ bg, kicker, title, sub, imgHtml, bodyHtml, footHtml }) {
+  const giftHtml = (g) => (g.word
+    ? `<div class="gift-line"><div><b>Your Dutch word</b><div class="word" lang="nl">${esc(g.word)}</div><span>Say “${esc(g.say)}”. ${esc(g.text)}</span></div></div>`
+    : `<div class="gift-line"><span class="g-emo" aria-hidden="true">${g.emo}</span><div><b>Your gift: ${esc(g.name)}</b><br><span>${esc(g.text)}</span></div></div>`);
+
+  function openUnlock({ room, stage, kicker, title, sub, body = '', foot }) {
     const d = $('#unlockDlg');
-    $('#unlockTop').style.setProperty('--u-bg', bg);
-    $('#unlockKicker').textContent = kicker;
-    $('#unlockTitle').textContent = title;
-    $('#unlockSub').textContent = sub;
-    $('#unlockImg').innerHTML = imgHtml;
-    $('#unlockImg').hidden = !imgHtml;
-    $('#unlockBody').innerHTML = bodyHtml;
-    $('#unlockFoot').innerHTML = footHtml;
-    openDlg(d);
-    confetti();
-    const primary = $('#unlockFoot .btn-dark'); if (primary) primary.focus();
+    d.style.setProperty('--room', room);
+    $('#unlockStage').innerHTML = stage;
+    $('#unlockKicker').textContent = kicker; $('#unlockTitle').textContent = title; $('#unlockSub').textContent = sub;
+    $('#unlockBody').innerHTML = body; $('#unlockFoot').innerHTML = foot;
+    openDlg(d); d.scrollTop = 0;
   }
+  let turning = null;
   function showUnlock(n) {
     const { L, idx, item, gift } = U.hourInfo(n);
-    const im = imgFor(L, item);
-    const deltas = STATS.map((s) => `<div><span>${s.ico} ${esc(s.mini)}</span><b>${DELTA[s.id](U.statAt(s, n) - U.statAt(s, n - 1))}</b></div>`).join('');
-    unlockShell({
-      bg: L.n === 1 ? item.color : L.color,
-      kicker: `Hour ${n} of ${GOAL_H} complete!`,
-      title: item.name,
-      sub: L.n === 1 ? `Province ${idx + 1} of 12 unlocked` : `${L.noun[0].toUpperCase() + L.noun.slice(1)} ${idx + 1} of 12 unlocked`,
-      imgHtml: `<img src="${im.src}" alt="${esc(im.alt)}" class="${im.fit === 'contain' ? 'contain' : ''}">`,
-      bodyHtml: `<p style="margin:0 0 12px;font-weight:700;color:var(--delft)">${esc(L.n === 1 ? item.tag : item.subtitle)}</p>
-        <div class="gift-line"><span class="g-emo" aria-hidden="true">${gift.emo}</span><div><b>Your gift: ${esc(gift.name)}</b><span>${esc(gift.text)}</span></div></div>
-        <div class="deltas">${deltas}</div>
-        <p style="margin:6px 0 10px;font-size:14px;color:var(--ink-soft);font-weight:700">The Netherlands is now #${U.rankAt(n)} best country to live in.</p>`,
-      footHtml: `<button class="btn btn-ghost" type="button" data-go="${L.key}:${idx}">${L.n === 1 ? 'Explore on the map' : 'Read the story'}</button><button class="btn btn-dark" type="button" data-close>Keep going</button>`,
+    const p = U.pic(item);
+    turning = { n, L, idx, item, gift, p };
+    openUnlock({
+      room: L.room, kicker: `Hour ${n} of ${GOAL_H} is done!`, title: 'You have a new card', sub: `${L.name}, card ${idx + 1} of 12. Tap the card to turn it over.`,
+      stage: `<button class="flip" id="flip" type="button" style="${U.arVars(p)}" aria-label="Turn the card over">${U.cardBack()}<span class="front"><img src="${p.src}" alt="${esc(p.alt)}"></span></button>`,
+      foot: '<button class="btn btn-main" type="button" id="turnBtn">Turn it over</button>',
     });
+    $('#turnBtn').focus();
   }
+  function turnCard() {
+    if (!turning) return;
+    const { n, L, idx, item, gift, p } = turning; turning = null;
+    const flip = $('#flip');
+    flip.classList.add('turned'); flip.setAttribute('aria-label', 'See the picture on the full screen');
+    flip.addEventListener('click', () => U.openLightbox([{ src: p.src, caption: item.photos ? p.alt : item.name, w: p.w }], 0));
+    const rows = n <= S1_H
+      ? STATS.map((s) => [s.mini, DELTA[s.id](U.statAt(s, n) - U.statAt(s, n - 1))])
+      : LEGACY.map((s) => [s.mini, s.delta(U.legacyAt(s, n) - U.legacyAt(s, n - 1))]);
+    $('#unlockKicker').textContent = `${L.noun} ${idx + 1} of 12`;
+    $('#unlockTitle').textContent = item.name;
+    $('#unlockSub').textContent = item.tag || item.subtitle;
+    $('#unlockBody').innerHTML = `${giftHtml(gift)}<div class="deltas">${rows.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>${n <= S1_H ? `<p>The Netherlands is now number ${U.rankAt(n)} in the world.</p>` : ''}`;
+    $('#unlockFoot').innerHTML = `<button class="btn" type="button" data-go="${L.n}:${idx}">${L.n === 1 ? 'See it on the map' : 'Read the story'}</button><button class="btn btn-main" type="button" data-close>Keep going</button>`;
+    U.chime();
+    setTimeout(() => confetti(), U.reduceMotion() ? 0 : 450);
+    $('#unlockFoot .btn-main').focus({ preventScroll: true });
+  }
+  $('#unlockDlg').addEventListener('click', (e) => { if (turning && (e.target.closest('#flip') || e.target.closest('#turnBtn'))) { e.stopPropagation(); turnCard(); } });
+
+  const fan = (L) => `<div class="fan">${L.items.slice(0, 4).map(() => `<div>${U.cardBack()}</div>`).join('')}</div>`;
   function showLevel(lv) {
     const L = LEVELS[lv - 1];
-    const mosaic = L.items.slice(0, 4).map((it) => `<img src="${it.thumb}" alt="" style="filter:blur(6px) grayscale(.3);transform:scale(1.1)">`).join('');
-    unlockShell({
-      bg: L.color,
-      kicker: `Level ${lv} unlocked!`,
-      title: lv === 2 ? 'Meet the Dutch icons' : 'Discover Dutch innovations',
-      sub: lv === 2 ? 'All 12 provinces are yours.' : 'All 12 Dutch icons are in your collection.',
-      imgHtml: `<div style="display:grid;grid-template-columns:repeat(4,1fr);height:100%;overflow:hidden">${mosaic}</div>`,
-      bodyHtml: `<p style="margin:0 0 12px">${lv === 2
-        ? 'Amazing work! For the next 12 hours, every hour of focus brings you a famous Dutch person: painters, scientists, sports heroes and more.'
-        : 'You are in the final level! For the last 12 hours, every hour unlocks a Dutch invention that changed the world.'}</p>
-        <p style="margin:0 0 10px;font-weight:800;color:var(--delft)">Hours ${lv === 2 ? '13 to 24' : '25 to 36'}. You can do this.</p>`,
-      footHtml: `<button class="btn btn-ghost" type="button" data-go="view:${L.view}">See the collection</button><button class="btn btn-dark" type="button" data-close>Let’s go</button>`,
+    openUnlock({
+      room: L.room, stage: fan(L), kicker: `Level ${lv} of ${LEVELS.length}`, title: L.name, sub: L.intro,
+      body: `<p>Hours ${(lv - 1) * 12 + 1} to ${lv * 12}. Twelve cards are waiting, face down.</p>`,
+      foot: `<button class="btn" type="button" data-go="${lv}:-1">See the room</button><button class="btn btn-main" type="button" data-close>Let’s go</button>`,
     });
+    confetti();
   }
   function showBulk(from, to) {
-    const gifts = GIFTS.slice(from - 1, to).map((g) => g.emo).join(' ');
-    unlockShell({
-      bg: '#B8521E',
-      kicker: `Hours ${from} to ${to} complete!`,
-      title: `${to - from + 1} new unlocks`,
-      sub: 'Your journey has moved forward.',
-      imgHtml: '',
-      bodyHtml: `<p style="margin:0 0 10px">You unlocked everything from hour ${from} to hour ${to}. Explore them on the map and in the collections.</p>
-        <div class="gift-line"><span class="g-emo" aria-hidden="true">🎁</span><div><b>Your gifts</b><span style="font-size:22px">${gifts}</span></div></div>
-        <p style="margin:12px 0 10px;font-weight:800;color:var(--delft)">The Netherlands is now #${U.rankAt(to)} best country to live in.</p>`,
-      footHtml: '<button class="btn btn-ghost" type="button" data-go="view:nederland">See my gifts</button><button class="btn btn-dark" type="button" data-close>Keep going</button>',
+    const L = LEVELS[Math.floor((to - 1) / 12)];
+    openUnlock({
+      room: L.room, stage: fan(L), kicker: `Hours ${from} to ${to} are done!`, title: `${to - from + 1} new cards`, sub: 'You have been busy. They are all in your collection now.',
+      body: '<p>Your gifts and Dutch words are waiting in Nederland.</p>',
+      foot: `<button class="btn" type="button" data-go="${L.n}:-1">See my cards</button><button class="btn btn-main" type="button" data-close>Keep going</button>`,
     });
+    confetti();
   }
-  function showFinale() {
-    $('#finaleList').innerHTML = `<div><span>🏆 World ranking</span><b>#1</b></div>` + STATS.map((s) => `<div><span>${s.ico} ${esc(s.mini)}</span><b>${esc(s.fmtEnd(s.to))}</b></div>`).join('');
+  function showFinale(season = 1) {
+    const one = season === 1;
+    $('#finaleTitle').textContent = one ? 'Gefeliciteerd! Number one!' : 'The new Golden Age is here!';
+    $('#finaleText').textContent = one ? '36 hours of focus. The Netherlands is now the best country in the world to live in.' : '84 hours of focus. You collected every card in the game.';
+    $('#finaleList').innerHTML = (one ? [['World rank', '#1'], ...STATS.map((s) => [s.mini, s.fmtEnd(s.to)])] : [['World rank', '#1'], ...LEGACY.map((s) => [s.name, s.fmtEnd(s.to)]), ['Cards', '84'], ['Dutch words', '48']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+    $('#finaleMore').textContent = one ? 'Season 1 is complete. Season 2 starts right now, with 48 more cards: legends, Delft Blue figurines, Mini Holland and the great Dutch paintings.' : 'Provinces, icons, innovations, legends, figurines, landmarks and masterpieces. That is a lot of real, hard work. Wees trots. Be proud.';
+    $('#finaleNew').hidden = one;
+    $('#finaleGo').textContent = one ? 'Start Season 2' : 'Keep focusing';
     openDlg($('#finaleDlg'));
     confetti(260);
     setTimeout(() => confetti(200), 900);
@@ -621,11 +650,9 @@
   U.showFinale = showFinale;
   $('#unlockFoot').addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
-    const [k, v] = b.dataset.go.split(':');
+    const [lv, i] = b.dataset.go.split(':').map(Number);
     closeDlg($('#unlockDlg'));
-    if (k === 'view') { location.hash = `#${v}`; return; }
-    if (k === 'provinces') location.hash = `#map/${LEVELS[0].items[+v].id}`;
-    else { location.hash = `#${k}`; setTimeout(() => U.openItem(k, +v), 320); }
+    if (i < 0) location.hash = `#${LEVELS[lv - 1].view}`; else goTo(LEVELS[lv - 1], i);
   });
   $('#finaleNew').addEventListener('click', () => { closeDlg($('#finaleDlg')); $('#resetAllBtn').click(); });
 })();

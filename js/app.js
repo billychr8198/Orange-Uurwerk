@@ -11,7 +11,8 @@
   const D = window.UURWERK_DATA;
   const HOUR = 3600000;
   const MIN = 60000;
-  const GOAL_H = 36;
+  const S1_H = 36;  // Season 1: best country in the world
+  const GOAL_H = 84; // Season 2: Golden Age 2.0
   const KEY = 'oranje-uurwerk-v1';
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -40,11 +41,21 @@
 
   /* ---------------------------------------------------------------- content */
   const LEVELS = [
-    { n: 1, key: 'provinces', name: 'The 12 provinces', short: 'Provinces', items: D.provinces, noun: 'province', view: 'map', color: '#B8521E' },
-    { n: 2, key: 'icons', name: 'The 12 Dutch icons', short: 'Dutch icons', items: D.icons, noun: 'Dutch icon', view: 'icons', color: '#2F5E8C' },
-    { n: 3, key: 'innovations', name: 'The 12 Dutch innovations', short: 'Innovations', items: D.innovations, noun: 'innovation', view: 'innovations', color: '#2D6A4F' },
-  ];
-  function hourInfo(n) { // n = 1..36
+    { key: 'provinces', view: 'map', tab: 'Provinces', name: 'The 12 provinces', noun: 'Province', color: '#CF4D05', room: '#CFE4F5' },
+    { key: 'icons', view: 'icons', tab: 'Icons', name: 'Dutch icons', noun: 'Dutch icon', color: '#17348C', room: '#17348C', wall: true,
+      title: 'The Flying Dutchmen (and Women)', text: 'Twelve famous Dutch people who shaped the world.', intro: 'For the next 12 hours, every hour brings you a famous Dutch person: painters, scientists, sports heroes and more.' },
+    { key: 'innovations', view: 'innovations', tab: 'Innovations', name: 'Dutch innovations', noun: 'Innovation', color: '#8A6100', room: '#FFC43D', wall: true,
+      title: 'Beyond Windmills', text: 'Twelve Dutch inventions and discoveries that changed the world.', intro: 'The last level of Season 1. Every hour unlocks a Dutch invention that changed the world.' },
+    { key: 'legends', view: 'legends', tab: 'Legends', name: 'Legends and folklore', noun: 'Legend', color: '#101C4B', room: '#101C4B',
+      title: 'Legends and folklore', text: 'Ghost ships, giants and gnomes. Twelve stories the Dutch tell when it gets dark.', intro: 'Season 2 begins at night. Every hour brings you a character from an old Dutch story.' },
+    { key: 'figurines', view: 'figurines', tab: 'Delft Blue', name: 'Delft Blue figurines', noun: 'Figurine', color: '#2A55C0', room: '#F7EDE9',
+      title: 'The Delft Blue cabinet', text: 'Twelve porcelain people with very Dutch jobs. Fill the shelves, one hour at a time.', intro: 'Every hour puts a new porcelain figurine on your shelf. Be careful, they are fragile.' },
+    { key: 'landmarks', view: 'landmarks', tab: 'Mini Holland', name: 'Mini Holland', noun: 'Landmark', color: '#A63A22', room: '#A9CAEE',
+      title: 'Mini Holland', text: 'Twelve famous places, small enough to stand on your table.', intro: 'Every hour builds a famous Dutch place as a tiny model.' },
+    { key: 'masterpieces', view: 'masterpieces', tab: 'Masterpieces', name: 'Dutch masterpieces', noun: 'Masterpiece', color: '#1F4A3D', room: '#1F4A3D', wall: true, gilt: true,
+      title: 'Your own museum', text: 'Twelve of the most loved Dutch paintings. Tap one to come closer.', intro: 'The final level. Every hour hangs one of the great Dutch paintings on your wall.' },
+  ].map((L, i) => ({ ...L, n: i + 1, items: D[L.key] }));
+  function hourInfo(n) { // n = 1..84
     const L = LEVELS[Math.floor((n - 1) / 12)];
     const idx = (n - 1) % 12;
     return { L, idx, item: L.items[idx], gift: GIFTS[n - 1] };
@@ -87,7 +98,8 @@
     ['🌭', 'Rookworst', 'A smoked sausage, perfect on top of a plate of stamppot.'],
     ['🏘️', 'A canal house', 'Many Amsterdam canal houses have a hook at the top, used to lift furniture in through the big windows.'],
     ['🏆', 'The Golden Tulip', 'Your final prize for 36 hours of focus. The Netherlands is the best country to live in, thanks to you!'],
-  ].map(([emo, name, text]) => ({ emo, name, text }));
+  ].map(([emo, name, text]) => ({ emo, name, text }))
+    .concat(D.words.map(([word, say, text]) => ({ word, name: word, say, text }))); // Season 2 gives a Dutch word every hour
 
   /* ---------------------------------------------------------------- the country model */
   const nf = (d) => new Intl.NumberFormat('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -110,9 +122,18 @@
     { id: 'gdp', name: 'GDP', mini: 'GDP', ico: '💶', hint: 'Everything the country makes in a year', from: 95, to: 1450,
       fmt: (v) => `€${nf1.format(v)} billion`, fmtMini: (v) => (v >= 1000 ? `€${nf2.format(v / 1000)}T` : `€${nf0.format(v)}B`), fmtEnd: (v) => (v >= 1000 ? `€${nf2.format(v / 1000)} trillion` : `€${nf0.format(v)} billion`) },
   ];
-  const curve = (h) => { const t = clamp(h / GOAL_H, 0, 1); return t >= 1 ? 1 : 0.6 * t + 0.4 * (1 - (1 - t) * (1 - t)); };
+  const curve = (h) => { const t = clamp(h / S1_H, 0, 1); return t >= 1 ? 1 : 0.6 * t + 0.4 * (1 - (1 - t) * (1 - t)); };
   const statAt = (s, h) => s.from + (s.to - s.from) * curve(h);
-  const rankAt = (h) => (h >= GOAL_H ? 1 : Math.max(2, Math.round(40 - 39 * curve(h))));
+  const rankAt = (h) => (h >= S1_H ? 1 : Math.max(2, Math.round(40 - 39 * curve(h))));
+
+  // Season 2 meters: they start to move after hour 36
+  const LEGACY = [
+    { id: 'cosy', name: 'Gezelligheid', mini: 'Gezelligheid', hint: 'How warm and cosy the country feels', from: 40, to: 100, fmt: (v) => `${v.toFixed(2)} / 100`, fmtMini: (v) => v.toFixed(1), fmtEnd: (v) => v.toFixed(0), delta: (d) => `+${d.toFixed(2)}` },
+    { id: 'power', name: 'World influence', mini: 'World influence', hint: 'How much the world listens to Dutch ideas', from: 35, to: 100, fmt: (v) => `${v.toFixed(2)} / 100`, fmtMini: (v) => v.toFixed(1), fmtEnd: (v) => v.toFixed(0), delta: (d) => `+${d.toFixed(2)}` },
+    { id: 'art', name: 'National treasures', mini: 'Treasures', hint: 'Season 2 cards in your collection', from: 0, to: 48, fmt: (v) => `${Math.floor(v + 1e-6)} of 48`, fmtMini: (v) => `${Math.floor(v + 1e-6)} of 48`, fmtEnd: (v) => v.toFixed(0), delta: (d) => `+${d.toFixed(0)}` },
+  ];
+  const legacyCurve = (h) => clamp((h - S1_H) / (GOAL_H - S1_H), 0, 1);
+  const legacyAt = (s, h) => s.from + (s.to - s.from) * legacyCurve(h);
 
   /* ---------------------------------------------------------------- storage adapter */
   const Store = (() => {
@@ -148,7 +169,7 @@
   const LIMITS = { focus: [1, 180], short: [1, 60], long: [1, 120], interval: [1, 12], alarmSecs: [3, 48], volume: [0, 100] };
 
   function freshProgress() {
-    return { epoch: Date.now(), focusMs: 0, sessions: 0, cycle: 0, celebrated: 0, finaleShown: false, days: {}, seen: { map: 0, icons: 0, innovations: 0, nederland: 0 } };
+    return { epoch: Date.now(), focusMs: 0, sessions: 0, cycle: 0, celebrated: 0, finaleShown: false, finale2Shown: false, days: {}, seen: { map: 0, icons: 0, innovations: 0, legends: 0, figurines: 0, landmarks: 0, masterpieces: 0, nederland: 0 } };
   }
   function freshTimer(mode = 'focus', settings = DEFAULTS) {
     return { id: uid(), mode, durationMs: settings[mode] * MIN, running: false, startedAt: 0, elapsedBefore: 0, at: Date.now() };
@@ -164,9 +185,9 @@
     if (o.progress) {
       const p = o.progress, q = s.progress;
       q.epoch = +p.epoch || q.epoch; q.focusMs = Math.max(0, +p.focusMs || 0); q.sessions = Math.max(0, +p.sessions || 0);
-      q.cycle = Math.max(0, +p.cycle || 0); q.celebrated = clamp(+p.celebrated || 0, 0, GOAL_H); q.finaleShown = !!p.finaleShown;
+      q.cycle = Math.max(0, +p.cycle || 0); q.celebrated = clamp(+p.celebrated || 0, 0, GOAL_H); q.finaleShown = !!p.finaleShown; q.finale2Shown = !!p.finale2Shown;
       if (p.days && typeof p.days === 'object') for (const [k, v] of Object.entries(p.days)) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) q.days[k] = { ms: Math.max(0, +v.ms || 0), n: Math.max(0, +v.n || 0) };
-      if (p.seen) for (const k of Object.keys(q.seen)) q.seen[k] = clamp(+p.seen[k] || 0, 0, 36);
+      if (p.seen) for (const k of Object.keys(q.seen)) q.seen[k] = clamp(+p.seen[k] || 0, 0, GOAL_H);
     }
     if (o.timer && ['focus', 'short', 'long'].includes(o.timer.mode)) {
       const t = o.timer;
@@ -189,7 +210,7 @@
       out.timer = JSON.parse(JSON.stringify(other.timer));
     } else if (b.epoch === a.epoch) {
       a.focusMs = Math.max(a.focusMs, b.focusMs); a.sessions = Math.max(a.sessions, b.sessions); a.cycle = Math.max(a.cycle, b.cycle);
-      a.celebrated = Math.max(a.celebrated, b.celebrated); a.finaleShown = a.finaleShown || b.finaleShown;
+      a.celebrated = Math.max(a.celebrated, b.celebrated); a.finaleShown = a.finaleShown || b.finaleShown; a.finale2Shown = a.finale2Shown || b.finale2Shown;
       for (const [k, v] of Object.entries(b.days)) { const m = a.days[k] || { ms: 0, n: 0 }; a.days[k] = { ms: Math.max(m.ms, v.ms), n: Math.max(m.n, v.n) }; }
       for (const k of Object.keys(a.seen)) a.seen[k] = Math.max(a.seen[k] || 0, b.seen[k] || 0);
       if ((other.timer.at || 0) > (out.timer.at || 0)) out.timer = JSON.parse(JSON.stringify(other.timer));
@@ -232,6 +253,8 @@
   const liveFocusMs = (now = Date.now()) => S.progress.focusMs + (S.timer.mode === 'focus' ? elapsed(S.timer, now) : 0);
   const liveHours = (now) => liveFocusMs(now) / HOUR;
   const unlockedCount = () => S.progress.celebrated;
+  let preview = false; // "Show all cards": only a way to look, never saved
+  const isOpen = (n) => preview || S.progress.celebrated >= n;
   const levelUnlocked = (lv) => lv === 1 || S.progress.celebrated >= (lv - 1) * 12;
   function todayRounds() { const d = S.progress.days[dayKey()]; return d ? d.n : 0; }
 
@@ -327,7 +350,7 @@
     if (!S.settings.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (!document.hidden) return;
     try {
-      const n = new Notification(title, { body, icon: 'assets/logo/flag-of-the-netherlands.svg', tag: 'oranje-uurwerk' });
+      const n = new Notification(title, { body, icon: 'assets/logo/icon-192.png', tag: 'oranje-uurwerk' });
       n.onclick = () => { window.focus(); n.close(); };
     } catch (e) { /* some browsers need a service worker; ignore */ }
   }
@@ -466,8 +489,9 @@
   window.__UU = {
     get S() { return S; }, set S(v) { S = v; },
     $, $$, clamp, esc, fmtClock, fmtDur, dayKey, pad, uid, reduceMotion,
-    LEVELS, GIFTS, STATS, GOAL_H, HOUR, MIN, KEY, DEFAULTS, LIMITS, MODE_TEXT, MODE_NAME,
-    hourInfo, statAt, rankAt, curve, Store, sanitize, merge, parse, freshState, freshProgress, freshTimer,
+    LEVELS, GIFTS, STATS, LEGACY, S1_H, GOAL_H, HOUR, MIN, KEY, DEFAULTS, LIMITS, MODE_TEXT, MODE_NAME,
+    hourInfo, statAt, rankAt, curve, legacyAt, legacyCurve, isOpen,
+    get preview() { return preview; }, set preview(v) { preview = !!v; }, Store, sanitize, merge, parse, freshState, freshProgress, freshTimer,
     save, flush, flushSync, touchTimer, touchTasks, touchSettings,
     elapsed, remaining, liveFocusMs, liveHours, unlockedCount, levelUnlocked, todayRounds,
     start, pause, toggle, skip, resetRound, chooseMode, switchTo, complete, tick,

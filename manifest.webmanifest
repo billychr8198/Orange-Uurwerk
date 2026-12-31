@@ -1,0 +1,13 @@
+{
+  "name": "Oranje Uurwerk",
+  "short_name": "Uurwerk",
+  "description": "Build the Netherlands, one focused hour at a time.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FB8423",
+  "theme_color": "#FB8423",
+  "icons": [
+    { "src": "assets/logo/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/logo/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

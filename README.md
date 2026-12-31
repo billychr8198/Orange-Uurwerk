@@ -1,62 +1,43 @@
-# Oranje Uurwerk 🇳🇱
+# Oranje Uurwerk
 
 *Build the Netherlands, one focused hour at a time.*
 
-A Dutch-themed focus timer game in the style of Pomofocus. Work or study in
-60-minute focus rounds with 10-minute short breaks and a 40-minute long break
-(every time is editable). Every full hour of focus unlocks something:
+A Dutch focus timer game in the style of Pomofocus: 60 minutes of focus, 10-minute short breaks and a 40-minute long break (every time can be changed). Live at <https://billychr8198.github.io/Orange-Uurwerk/>.
 
-| Level | Hours | What you unlock |
-|---|---|---|
-| 1 | 1–12 | The 12 provinces, on an interactive map with stories and photos |
-| 2 | 13–24 | 12 famous Dutch icons |
-| 3 | 25–36 | 12 Dutch innovations |
+Every full hour of focus gives you one card:
 
-Every hour also gives you a gift (a Delft-blue tile), and the Netherlands'
-HDI, quality of life, healthcare, safety, education, tourism, population and
-GDP rise live while you focus. After 36 hours the Netherlands becomes the best
-country in the world to live in.
+| Season | Level | Hours | Cards |
+|---|---|---|---|
+| 1 | 1 | 1–12 | Provinces, on an interactive map |
+| 1 | 2 | 13–24 | Dutch icons |
+| 1 | 3 | 25–36 | Dutch innovations |
+| 2 | 4 | 37–48 | Legends and folklore |
+| 2 | 5 | 49–60 | Delft Blue figurines |
+| 2 | 6 | 61–72 | Mini Holland |
+| 2 | 7 | 73–84 | Dutch masterpieces |
 
-## Put it on GitHub Pages
-
-1. Create a new public repository on GitHub (for example `Oranje-Uurwerk`).
-2. Upload **everything inside this folder** to the root of the repository,
-   keeping the folders as they are: `index.html`, `.nojekyll`, `css/`, `js/`
-   and `assets/`. (Drag the folders into GitHub's "Add file → Upload files"
-   page.)
-3. Go to **Settings → Pages**, choose **Deploy from a branch**, pick `main`
-   and `/ (root)`, then **Save**.
-4. After a minute your site is live at
-   `https://<your-username>.github.io/<repository-name>/`.
-
-No build step, no packages. Everything (fonts, photos, anthem) is included.
-
-## Run it on your computer
-
-Double-click `index.html`. Progress is saved with `localStorage` in your
-browser. (The YouTube video may refuse to play from a local file; it works on
-GitHub Pages.)
+Season 1 also gives a Dutch gift every hour and makes the Netherlands the best country in the world to live in. Season 2 teaches one Dutch word every hour and starts Golden Age 2.0.
 
 ## Files
 
 ```
-index.html                 the page
-css/style.css              all styling
-js/data.js                 provinces, icons, innovations and map shapes
-js/app.js                  timer engine, storage, audio, game model
-js/ui.js                   timer page, tasks, settings, unlock pop-ups
-js/views.js                map, collections, Nederland report, start-up
-assets/logo/               your flag logo (also the favicon)
-assets/audio/              the Wilhelmus (instrumental) alarm
-assets/fonts/              Nunito (SIL Open Font License)
-assets/img/provinces/      5 photos per province (+ small thumbnails)
-assets/img/icons/          12 portraits
-assets/img/innovations/    12 innovation images
+index.html              the page
+css/style.css           all styling
+js/data.js              provinces, icons, innovations, map shapes
+js/season2.js           Season 2 card texts and the 48 Dutch words (easy to edit)
+js/app.js               timer, storage, sound, game rules
+js/ui.js                timer page, tasks, settings, card flip
+js/views.js             map, collection rooms, Nederland report
+assets/logo/            logo, app icons, share image
+assets/img/             all pictures, each with a smaller -thumb version
+assets/audio/           the Wilhelmus (instrumental)
+assets/fonts/           Titan One and Figtree (SIL Open Font License)
 ```
 
-## Timer accuracy
+There is no build step. GitHub Pages publishes the `main` branch as it is. When you change a file in `css/` or `js/`, raise the `?v=` number in `index.html` so browsers load the new version.
 
-The clock is calculated from the real time (`Date.now()`), not by counting
-ticks, so it never drifts. A Web Worker keeps checking in the background, the
-page re-syncs when you come back to the tab, and the optional "Keep timer
-awake" setting plays a silent sound so browsers do not slow the tab down.
+## Good to know
+
+- The clock uses the real time, so it stays correct in background tabs and after sleep.
+- Progress is saved in the browser with `localStorage`. Settings has a backup button to move it to another device.
+- Settings has "Show all cards" to look at everything without changing your progress.
