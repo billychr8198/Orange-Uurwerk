@@ -188,7 +188,7 @@
     $('#clock').classList.toggle('editable', !t.running);
     const active = S.tasks.find((x) => x.id === S.activeTaskId);
     $('#roundNo').textContent = `#${U.todayRounds() + (t.mode === 'focus' ? 1 : 0) || 1}`;
-    $('#roundMsg').textContent = t.mode === 'focus' && active && !active.done ? active.title : MODE_TEXT[t.mode];
+    $('#roundMsg').textContent = t.mode === 'focus' && S.link && S.link.k ? S.link.x : t.mode === 'focus' && active && !active.done ? active.title : MODE_TEXT[t.mode];
     const mt = $('#miniToggle');
     mt.innerHTML = `<svg><use href="#${t.running ? 'i-pause' : 'i-play'}"/></svg>`;
     mt.setAttribute('aria-label', t.running ? 'Pause' : 'Start');
@@ -477,7 +477,7 @@
     $('#setNotify').checked = st.notify && perm === 'granted';
     $('#setPreview').checked = U.preview;
     $('#storageNote').textContent = U.Store.kind === 'cloud' ? 'Your progress is saved with this artifact’s storage (and a copy in this browser).'
-      : U.Store.kind === 'local' ? 'Your progress is saved in this browser on this device (localStorage).'
+      : U.Store.kind === 'local' ? U.acct ? 'Your progress is saved in your account, with a copy in this browser.' : 'Your progress is saved in this browser on this device (localStorage).'
         : 'This browser is blocking storage, so progress lasts only until you close the tab. Use “Save backup” to keep it.';
     paintSettingsNotes();
     openDlg($('#settingsDlg'));
@@ -508,9 +508,11 @@
       const st = U.sanitize(obj.state || obj);
       const hours = (st.progress.focusMs / HOUR).toFixed(1);
       if (!(await confirmBox('Load this backup?', `It has ${hours} hours of focus and ${st.progress.celebrated} unlocks. It will replace what is in this browser now.`, 'Load backup'))) return;
-      st.progress.epoch = Date.now(); st.timer.at = Date.now(); st.settingsAt = Date.now(); st.tasksAt = Date.now();
+      { const P = st.progress; P.base = { ms: P.focusMs, n: P.sessions, days: P.days, u: Date.now() }; for (const id of Object.keys(st.log)) st.out[id] = 1; for (const e of Object.values(U.S.log)) if (!st.log[e.id]) st.log[e.id] = e; }
+      st.progress.epoch = Date.now(); U.recount(st); st.last = U.S.last; st.timer.at = Date.now(); st.settingsAt = Date.now(); st.tasksAt = Date.now();
       U.S = st;
-      await U.Store.set(U.KEY, JSON.stringify(st));
+      await U.Store.set(U.slot(), JSON.stringify(st));
+      window.dispatchEvent(new CustomEvent('uu-save'));
       closeDlg($('#settingsDlg'));
       U.afterReset && U.afterReset();
       toast('✅', 'Backup loaded. Welcome back!');
@@ -550,6 +552,7 @@
     if (h >= S1_H && !P.finaleShown) { queue.push({ t: 'finale', s: 1 }); P.finaleShown = true; }
     if (h >= GOAL_H && !P.finale2Shown) { queue.push({ t: 'finale', s: 2 }); P.finale2Shown = true; }
     P.celebrated = h;
+    if (h >= GOAL_H && !P.doneAt) P.doneAt = now;
     U.save(true);
     U.chime();
     render();
@@ -641,7 +644,7 @@
     $('#finaleText').textContent = one ? '36 hours of focus. The Netherlands is now the best country in the world to live in.' : '84 hours of focus. You collected every card in the game.';
     $('#finaleList').innerHTML = (one ? [['World rank', '#1'], ...STATS.map((s) => [s.mini, s.fmtEnd(s.to)])] : [['World rank', '#1'], ...LEGACY.map((s) => [s.name, s.fmtEnd(s.to)]), ['Cards', '84'], ['Dutch words', '48']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
     $('#finaleMore').textContent = one ? 'Season 1 is complete. Season 2 starts right now, with 48 more cards: legends, Delft Blue figurines, Mini Holland and the great Dutch paintings.' : 'Provinces, icons, innovations, legends, figurines, landmarks and masterpieces. That is a lot of real, hard work. Wees trots. Be proud.';
-    $('#finaleNew').hidden = one;
+    $('#finaleNew').hidden = one; $('#finaleGems').hidden = one;
     $('#finaleGo').textContent = one ? 'Start Season 2' : 'Keep focusing';
     openDlg($('#finaleDlg'));
     confetti(260);

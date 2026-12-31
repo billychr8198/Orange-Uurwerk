@@ -28,6 +28,10 @@ js/season2.js           Season 2 card texts and the 48 Dutch words (easy to edit
 js/app.js               timer, storage, sound, game rules
 js/ui.js                timer page, tasks, settings, card flip
 js/views.js             map, collection rooms, Nederland report
+js/cloud.js             accounts (the same Firebase project as The Magic of America)
+js/link.js              the link with The Magic of America, today's rounds, account window
+js/firebase-config.js   Firebase values, not secret
+firestore.rules         rules for both sites, to paste into the Firebase console
 assets/logo/            logo, app icons, share image
 assets/img/             all pictures, each with a smaller -thumb version
 assets/audio/           the Wilhelmus (instrumental)
@@ -39,5 +43,8 @@ There is no build step. GitHub Pages publishes the `main` branch as it is. When 
 ## Good to know
 
 - The clock uses the real time, so it stays correct in background tabs and after sleep.
+- Every focus round is kept with its real start and end time, and the hours are the sum of the rounds. Two tabs or two devices can never overwrite each other or count a round twice.
+- With an account, everything is also saved in Firestore under `uurwerk/{uid}`. `firestore.rules` has to be published once in the Firebase console.
+- [The Magic of America](https://billychr8198.github.io/magicamerica/) reads the rounds and puts them on its 2027 calendar. General Focus rounds are kept but not counted there. Finishing 84 hours gives 168 gems there, once.
 - Progress is saved in the browser with `localStorage`. Settings has a backup button to move it to another device.
 - Settings has "Show all cards" to look at everything without changing your progress.

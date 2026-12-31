@@ -354,7 +354,7 @@
   function resync() {
     U.tick();
     if (U.Store.kind === 'cloud') {
-      U.Store.get(U.KEY).then((raw) => {
+      U.Store.get(U.slot()).then((raw) => {
         const other = U.parse(raw);
         if (other) { U.S = U.merge(U.S, other); afterStateChange(); }
       });
@@ -365,6 +365,7 @@
     roomSig = '';
     U.render();
   }
+  U.afterStateChange = afterStateChange;
   U.afterReset = () => { selectedProv = null; roomSig = ''; afterStateChange(); if (currentView === 'map') renderProvIntro(); };
 
   U.afterPreview = () => { roomSig = ''; $('#provDetail').dataset.state = ''; U.render(); };
@@ -376,7 +377,7 @@
   document.addEventListener('freeze', () => U.flushSync());
   document.addEventListener('resume', resync);
   window.addEventListener('storage', (e) => {
-    if (e.key !== U.KEY || !e.newValue) return;
+    if (e.key !== U.slot() || !e.newValue) return;
     const other = U.parse(e.newValue);
     if (!other) return;
     U.S = U.merge(U.S, other);
@@ -388,7 +389,7 @@
   async function init() {
     buildMap();
     try {
-      const saved = U.parse(await U.Store.get(U.KEY));
+      const saved = U.parse(await U.Store.get(U.slot()));
       if (saved) U.S = saved;
     } catch (e) { /* start fresh */ }
     // a round that ended while the page was closed
@@ -401,7 +402,8 @@
     U.render();
     U.checkUnlocks();
     U.save();
-    if (!location.hash) history.replaceState(null, '', '#timer');
+    if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#timer');
+    window.dispatchEvent(new CustomEvent('uu-ready'));
   }
   init();
 })();
